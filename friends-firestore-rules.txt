@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /spaces/friends-zone {
+      function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+      function me() { return request.auth.token.email.lower(); }
+      function isAdmin() { return signed() && me() == 'YOUR_EMAIL@gmail.com'; }   // <-- aap ki Gmail (chhote huroof mein)
+      function memberDoc() { return /databases/$(database)/documents/spaces/friends-zone/members/$(me()); }
+      function member() { return isAdmin() || (signed() && exists(memberDoc()) && get(memberDoc()).data.status == 'active'); }
+
+      match /members/{email} {
+        allow read: if member() || (signed() && me() == email);
+        allow write: if isAdmin();
+      }
+      match /app/{doc} {
+        allow read: if signed();
+        allow write: if isAdmin();
+      }
+      match /profiles/{email} { allow read: if member(); allow write: if member() && me() == email; }
+      match /presence/{email} { allow read: if member(); allow write: if member() && me() == email; }
+      match /looks/{email}    { allow read, write: if member() && me() == email; }
+
+      match /chats/{cid} {
+        function inChat() { return member() && me() in resource.data.members; }
+        allow read: if inChat();
+        allow create: if member() && me() in request.resource.data.members && (
+          (request.resource.data.type == 'dm' && request.resource.data.members.size() == 2
+             && cid == request.resource.data.members[0] + '~' + request.resource.data.members[1])
+          || (request.resource.data.type == 'group' && cid.matches('g_.*') && request.resource.data.by == me()));
+        allow update: if inChat()
+          && request.resource.data.type == resource.data.type
+          && request.resource.data.get('by', '') == resource.data.get('by', '')
+          && (request.resource.data.members == resource.data.members
+              || (resource.data.type == 'group' && (resource.data.by == me() || isAdmin()
+                  // apne aap group chhorna
+                  || (resource.data.members.hasAll(request.resource.data.members)
+                      && resource.data.members.removeAll(request.resource.data.members) == [me()]))));
+        allow delete: if inChat() && resource.data.type == 'group' && (resource.data.by == me() || isAdmin());
+
+        match /msgs/{mid} {
+          function chatMember() { return member() && me() in get(/databases/$(database)/documents/spaces/friends-zone/chats/$(cid)).data.members; }
+          allow read: if chatMember();
+          allow create: if chatMember() && request.resource.data.by == me();
+          allow update: if chatMember() && request.resource.data.by == resource.data.by
+            && (resource.data.by == me() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['react', 'seen', 'u']));
+          allow delete: if chatMember() && resource.data.by == me();
+        }
+      }
+    }
+  }
+}

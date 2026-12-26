@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="friends-lock.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bhai Log</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f1f4fd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bhai Log">
+<link rel="manifest" href="friendsapp.webmanifest">
+<link rel="icon" href="friendsapp-icon-192.png">
+<link rel="apple-touch-icon" href="friendsapp-apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@400;600&family=Kalam:wght@400;700&family=Dancing+Script:wght@400;600&family=Cormorant+Garamond:wght@500;600;700&family=Great+Vibes&display=swap">
+<link rel="stylesheet" href="friendsapp.css">
+<link rel="stylesheet" href="friendsapp-foryou.css">
+</head>
+<body class="chat">
+
+<div class="deco" id="deco" aria-hidden="true"></div>
+
+<!-- install bar -->
+<div id="instBar" hidden role="region" aria-label="Install the app">
+  <img class="inst-ic" src="friendsapp-icon-192.png" alt="">
+  <span class="inst-tx"><b>Download Bhai Log</b><small>Phone ya PC par app install karein</small></span>
+  <button type="button" id="instYes" class="btn sm">Install</button>
+  <button type="button" id="instNo" class="btn ghost sm">Not now</button>
+</div>
+
+<!-- exit button (drag it anywhere) -->
+<button type="button" id="exitBtn" hidden aria-label="Exit the chat" title="Exit (drag to move)"></button>
+
+<div class="shell">
+
+  <!-- desktop banner -->
+  <header class="ban">
+    <span class="brand">Bhai Log</span>
+    <label class="gs"><span data-i="search"></span><input id="gSearch" type="search" placeholder="Search messages" aria-label="Search messages"></label>
+    <button type="button" id="gGear" class="ib" aria-label="Customize chat"><span data-i="brush"></span></button>
+    <button type="button" id="gProf" class="ib gpbtn" aria-label="My profile"></button>
+  </header>
+
+  <div class="cols">
+
+    <!-- desktop left side -->
+    <aside class="side">
+      <div class="side-head"><h2>Chats</h2><button type="button" id="sideAdmin" class="btn soft sm" data-admin hidden>Admin</button><button type="button" id="newMsgBtn" class="ib" aria-label="New group" title="New group"><span data-i="plus"></span></button></div>
+      <div id="sideList" class="bl-list"></div>
+      <div class="qa-box">
+        <div class="qa-title">Quick access</div>
+        <button type="button" id="qaStarred" class="qa-row"><span class="qa-ic star-ic">★</span>Starred messages<span class="qa-cnt" id="starCnt">0</span></button>
+        <button type="button" id="qaPinned" class="qa-row"><span class="qa-ic">📌</span>Pinned messages<span class="qa-cnt" id="pinCnt">0</span></button>
+      </div>
+    </aside>
+
+    <!-- chat -->
+    <main class="main">
+      <div id="app">
+        <div id="bg" aria-hidden="true"></div>
+
+        <header class="ctop">
+          <button type="button" id="back" class="ib" aria-label="Back to chats"><span data-i="back"></span></button>
+          <button type="button" id="peerBtn" class="peer" aria-label="Open profile"></button>
+          <button type="button" id="btnTheme" class="ib ctop-ic bl-theme" aria-label="Change design" title="Change design">🎨</button>
+          <button type="button" id="btnSearch" class="ib ctop-ic" aria-label="Search"><span data-i="search"></span></button>
+          <button type="button" id="btnBrush" class="ib ctop-ic" aria-label="Customize chat"><span data-i="brush"></span></button>
+          <button type="button" id="btnMenu" class="ib ctop-ic" aria-label="Menu" aria-expanded="false"><span data-i="dots"></span></button>
+        </header>
+
+        <div id="menu" hidden role="menu">
+          <button type="button" data-act="admin" data-admin hidden><span data-i="user"></span>Admin panel</button>
+          <button type="button" data-act="group"><span data-i="plus"></span>New group</button>
+          <button type="button" data-act="theme"><span data-i="brush"></span>Design badlein</button>
+          <button type="button" data-act="me"><span data-i="user"></span>My profile</button>
+          <button type="button" data-act="look"><span data-i="brush"></span>Customize chat</button>
+          <button type="button" data-act="wallpaper"><span data-i="image"></span>Wallpaper</button>
+          <button type="button" data-act="search"><span data-i="search"></span>Search</button>
+          <button type="button" data-act="starred"><span data-i="heart"></span>Starred messages</button>
+          <button type="button" data-act="pin"><span data-i="plus"></span>Pinned messages</button>
+          <button type="button" data-act="ask"><span data-i="chatb"></span>Ask something</button>
+          <button type="button" data-act="notify"><span data-i="mail"></span>Message alerts</button>
+          <button type="button" data-act="install" id="menuInstall" hidden><span data-i="down"></span>Install app</button>
+          <button type="button" data-act="foryou"><span data-i="gift"></span>For You</button>
+          <button type="button" data-act="lock"><span data-i="lock"></span>Password lock</button>
+          <button type="button" data-act="exitset"><span data-i="power"></span>Exit button</button>
+          <button type="button" data-act="exit"><span data-i="power"></span>Exit app</button>
+          <button type="button" data-act="sync"><span data-i="cloud"></span>Sign out</button>
+        </div>
+
+        <div id="searchBar" hidden>
+          <input id="qIn" type="search" placeholder="Search in chat..." aria-label="Search in chat" autocomplete="off">
+          <button type="button" id="qClose" class="ib sm" aria-label="Close search"><span data-i="close"></span></button>
+        </div>
+
+        <div id="msgs" role="log" aria-live="polite"></div>
+        <button type="button" id="toBottom" class="ib" aria-label="Go to latest" hidden><span data-i="down"></span></button>
+
+        <div id="askCard">
+          <span class="qm"><span data-i="heart"></span></span>
+          <div class="at"><b>Ask something ★</b><small>Start a fun conversation</small></div>
+          <button type="button" id="askNow" class="btn soft sm">Ask now</button>
+        </div>
+
+        <div id="replyBar" hidden></div>
+
+        <div class="comp">
+          <button type="button" id="btnEmoji" class="ib" aria-label="Emoji"><span data-i="smile"></span></button>
+          <button type="button" id="btnAttach" class="ib" aria-label="Send a photo"><span data-i="clip"></span></button>
+          <button type="button" id="btnReel" class="ib" aria-label="Paste a reel link"><span data-i="reel"></span></button>
+          <textarea id="inp" rows="1" placeholder="Type a message" aria-label="Message" autocomplete="off" enterkeyhint="send"></textarea>
+          <button type="button" id="btnKb" class="ib" aria-label="Switch keyboard"><span data-i="kb"></span></button>
+          <button type="button" id="btnSend" class="ib sendb" aria-label="Add a photo"></button>
+        </div>
+        <div id="kb" hidden></div>
+      </div>
+    </main>
+
+    <!-- desktop right panel -->
+    <aside class="rpanel">
+      <div class="rp-avatar" id="rpAvatar"></div>
+      <div class="rp-name" id="rpName"></div>
+      <div class="rp-status" id="rpStatus"></div>
+      <div class="rp-opts-title">Chat options</div>
+      <div class="rp-opts">
+        <button type="button" class="rp-opt" data-act="me"><span data-i="user"></span>My profile<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="look"><span data-i="brush"></span>Customize chat<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="wallpaper"><span data-i="image"></span>Wallpaper<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="search"><span data-i="search"></span>Search<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="starred"><span data-i="heart"></span>Starred messages<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="pin"><span data-i="plus"></span>Pinned messages<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="notify"><span data-i="mail"></span>Message alerts<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="foryou"><span data-i="gift"></span>For You<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="lock"><span data-i="lock"></span>Password lock<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="exitset"><span data-i="power"></span>Exit button<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="exit"><span data-i="power"></span>Exit app<span class="rp-chev">›</span></button>
+        <button type="button" class="rp-opt" data-act="sync"><span data-i="cloud"></span>Sign out<span class="rp-chev">›</span></button>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<!-- chat list (phone) -->
+<section id="home" aria-label="Chats">
+  <header class="bl-top"><button type="button" id="homeMe" class="ib" aria-label="My profile"></button><h1>Bhai Log</h1>
+    <button type="button" id="homeTheme" class="ib" aria-label="Change design">🎨</button><button type="button" id="homeNew" class="ib" aria-label="New group"><span data-i="plus"></span></button></header>
+  <div id="homeList" class="bl-list"></div>
+  <footer class="bl-foot"><button type="button" id="homeAdmin" class="btn sm" data-admin hidden>Admin</button><button type="button" id="homeLock" class="btn ghost sm">Password lock</button><button type="button" id="homeOut" class="btn ghost sm">Sign out</button></footer>
+</section>
+
+<!-- toast / sheet / lightbox -->
+<div id="toast" hidden role="status"></div>
+<div id="sheetWrap" hidden><div id="sheet"></div></div>
+<div id="lightbox" hidden></div>
+
+<!-- yes / no -->
+<dialog id="dlgAsk">
+  <h3 id="askT"></h3><p id="askP" class="hint"></p>
+  <div class="btnrow"><button type="button" id="askNo" class="btn ghost">Cancel</button><button type="button" id="askYes" class="btn">Yes</button></div>
+</dialog>
+
+<!-- photo picker -->
+<dialog id="dlgPick">
+  <div class="dh"><h3 id="pickTitle">Choose a photo</h3><button type="button" id="pickClose" class="ib" aria-label="Close"><span data-i="close"></span></button></div>
+  <button type="button" id="pickUp" class="btn soft"><span data-i="image"></span>Choose from this phone</button>
+  <p class="hint">Photos from your shared gallery appear below.</p>
+  <div id="pickGrid"></div>
+  <input type="file" id="filePick" accept="image/*" hidden>
+</dialog>
+
+<!-- For You / small panels -->
+<dialog id="dlgFy" class="sheetd">
+  <div class="lk-header"><div class="lk-header-acts"><button type="button" id="fyBack" class="ib" aria-label="Back" hidden><span data-i="back"></span></button></div><h3 id="fyTitle">For You</h3><div class="lk-header-acts"><button type="button" id="fyClose" class="ib" aria-label="Close"><span data-i="close"></span></button></div></div>
+  <div id="fyBody"></div>
+</dialog>
+
+<!-- reel link -->
+<dialog id="dlgReel">
+  <h3>Send a reel</h3>
+  <p class="hint">Paste a TikTok, Instagram, YouTube or Facebook video link. It shows as a card that plays inside the chat.</p>
+  <label class="fl">Reel link<input id="reelIn" type="url" inputmode="url" placeholder="https://www.tiktok.com/..." autocomplete="off"></label>
+  <p id="reelErr" class="hint" style="color:#c0392b" hidden>That does not look like a reel / video link.</p>
+  <div class="btnrow"><button type="button" id="reelNo" class="btn ghost">Cancel</button><button type="button" id="reelAdd" class="btn">Add</button></div>
+</dialog>
+
+<!-- profile -->
+<dialog id="dlgProf">
+  <div class="dh"><button type="button" id="profClose" class="ib" aria-label="Close"><span data-i="close"></span></button></div>
+  <div id="profBody"></div>
+</dialog>
+
+<!-- customize -->
+<dialog id="dlgLook" class="sheetd">
+  <div class="lk-header"><h3>Customize chat</h3><div class="lk-header-acts"><button type="button" id="lookReset" class="btn ghost sm">Reset</button><button type="button" id="lookClose" class="ib" aria-label="Close"><span data-i="close"></span></button></div></div>
+  <div id="lookTabs" role="tablist">
+    <button type="button" data-t="themes">Themes</button>
+    <button type="button" data-t="bg">Background</button>
+    <button type="button" data-t="msgs">Bubbles</button>
+    <button type="button" data-t="status">Status ticks</button>
+    <button type="button" data-t="fonts">Fonts</button>
+    <button type="button" data-t="adv">Show / Hide</button>
+  </div>
+  <div id="lookPreview">
+    <div class="lkpv-bg" id="lkpvBg">
+      <div class="lkpv-row lkpv-them"><span class="lkpv-av them-av"></span><div class="lkpv-bub lkpv-them-bub">Oye! Kahan ho? ★<span class="lkpv-mt">8:41 PM</span></div></div>
+      <div class="lkpv-row lkpv-me"><div class="lkpv-bub lkpv-me-bub">Bas aa raha hon ★<span class="lkpv-mt">8:42 PM <span class="lkpv-tick">✓✓</span></span></div><span class="lkpv-av me-av"></span></div>
+    </div>
+  </div>
+  <div id="lookBody"></div>
+</dialog>
+
+<script src="friendsapp-sync.js"></script>
+<script src="friendsapp.js"></script>
+<script src="friendsapp-foryou.js"></script>
+</body>
+</html>
