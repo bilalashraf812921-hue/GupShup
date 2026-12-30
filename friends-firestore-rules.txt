@@ -4,13 +4,12 @@ service cloud.firestore {
     match /spaces/friends-zone {
       function signed() { return request.auth != null && request.auth.token.email_verified == true; }
       function me() { return request.auth.token.email.lower(); }
-      function isAdmin() { return signed() && me() == 'YOUR_EMAIL@gmail.com'; }   // <-- aap ki Gmail (chhote huroof mein)
+      function isAdmin() { return signed() && me() == 'bilalashraf812921@gmail.com'; }   // <-- aap ki Gmail (chhote huroof mein)
       function memberDoc() { return /databases/$(database)/documents/spaces/friends-zone/members/$(me()); }
       function member() { return isAdmin() || (signed() && exists(memberDoc()) && get(memberDoc()).data.status == 'active'); }
 
       match /members/{email} {
-        // friends get only the people the admin lets them see
-        allow read: if isAdmin() || (signed() && me() == email) || (member() && me() in resource.data.get('vis', []));
+        allow read: if member() || (signed() && me() == email);
         allow write: if isAdmin();
       }
       match /app/{doc} {
@@ -24,10 +23,8 @@ service cloud.firestore {
       match /chats/{cid} {
         function inChat() { return member() && me() in resource.data.members; }
         allow read: if inChat();
-        function visibleTo(other) { return isAdmin() || me() in get(/databases/$(database)/documents/spaces/friends-zone/members/$(other)).data.get('vis', []); }
         allow create: if member() && me() in request.resource.data.members && (
           (request.resource.data.type == 'dm' && request.resource.data.members.size() == 2
-             && visibleTo(request.resource.data.members[0] == me() ? request.resource.data.members[1] : request.resource.data.members[0])
              && cid == request.resource.data.members[0] + '~' + request.resource.data.members[1])
           || (request.resource.data.type == 'group' && cid.matches('g_.*') && request.resource.data.by == me()));
         allow update: if inChat()
@@ -43,13 +40,7 @@ service cloud.firestore {
         match /msgs/{mid} {
           function chatMember() { return member() && me() in get(/databases/$(database)/documents/spaces/friends-zone/chats/$(cid)).data.members; }
           allow read: if chatMember();
-          // in a one-to-one chat, sending stops once the admin hides the two from each other
-          function mayTalk() {
-            let c = get(/databases/$(database)/documents/spaces/friends-zone/chats/$(cid)).data;
-            return c.type != 'dm' || isAdmin()
-              || me() in get(/databases/$(database)/documents/spaces/friends-zone/members/$(c.members[0] == me() ? c.members[1] : c.members[0])).data.get('vis', []);
-          }
-          allow create: if chatMember() && mayTalk() && request.resource.data.by == me();
+          allow create: if chatMember() && request.resource.data.by == me();
           allow update: if chatMember() && request.resource.data.by == resource.data.by
             && (resource.data.by == me() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['react', 'seen', 'u']));
           allow delete: if chatMember() && resource.data.by == me();
