@@ -1,6 +1,6 @@
 /* Bhai Log: keeps the app opening with a weak / no connection, and serves the admin's own app icon */
-const CACHE = 'friends-zone-v2';
-const SHELL = ['friendsapp.html', 'friendsapp.css', 'friendsapp.js', 'friendsapp-foryou.js', 'friendsapp-foryou.css', 'friends-lock.js', 'friendsapp-sync.js', 'friendsapp.webmanifest', 'friendsapp-icon-192.png', 'friendsapp-icon-512.png', 'friendsapp-apple-touch-icon.png', 'friendsapp-stk-pals.webp', 'friendsapp-stk-pets.webp'];
+const CACHE = 'friends-zone-v3';
+const SHELL = ['friendsapp.html', 'friendsapp.css', 'friendsapp.js', 'friendsapp-crop.js', 'friendsapp-foryou.js', 'friendsapp-foryou.css', 'friends-lock.js', 'friendsapp-sync.js', 'friendsapp.webmanifest', 'friendsapp-icon-192.png', 'friendsapp-icon-512.png', 'friendsapp-apple-touch-icon.png', 'friendsapp-stk-pals.webp', 'friendsapp-stk-pets.webp'];
 const ICON = { 'friendsapp-icon-192.png': 'icon-192', 'friendsapp-icon-512.png': 'icon-512', 'friendsapp-icon-maskable-512.png': 'icon-mask', 'friendsapp-apple-touch-icon.png': 'icon-512' };
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('friends-zone') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
