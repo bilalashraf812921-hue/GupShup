@@ -266,7 +266,7 @@
   }
   function drawBar() {
     const bar = $('#replyBar'), r = S.reply, at = S.attach; bar.hidden = !r && !at;
-    bar.replaceChildren(at ? h('button', { type: 'button', class: 'ap-btn', 'aria-label': 'Adjust photo', onclick: async () => { const v = await adjust(S.attach, { px: 2000, bytes: 700000 }); if (v && S.attach) { S.attach = v; drawBar(); } } }, h('img', { class: 'ap', src: at, alt: '' }), h('span', { text: 'Adjust' })) : null, r ? h('div', { class: 'rp' }, h('b', { text: r.by === S.me ? 'You' : nameOf(r.by) }), h('span', { text: r.img && !r.text ? 'Photo' : stkPlain(r.text) })) : h('div', { class: 'rp' }, h('b', { text: 'Photo ready' }), h('span', { text: 'Add a caption if you like, then send' })), h('button', { type: 'button', class: 'ib sm', 'aria-label': 'Cancel', onclick: () => { S.reply = null; S.attach = ''; drawBar(); } }, ico('close')));
+    bar.replaceChildren(at ? h('img', { class: 'ap', src: at, alt: '' }) : null, r ? h('div', { class: 'rp' }, h('b', { text: r.by === S.me ? 'You' : nameOf(r.by) }), h('span', { text: r.img && !r.text ? 'Photo' : stkPlain(r.text) })) : h('div', { class: 'rp' }, h('b', { text: 'Photo ready' }), h('span', { text: 'Add a caption if you like, then send' })), h('button', { type: 'button', class: 'ib sm', 'aria-label': 'Cancel', onclick: () => { S.reply = null; S.attach = ''; drawBar(); } }, ico('close')));
     const has = $('#inp').value.trim() || at; $('#btnSend').classList.toggle('send', !!has); $('#btnSend').replaceChildren(ico(has ? 'send' : 'image')); $('#btnSend').setAttribute('aria-label', has ? 'Send' : 'Add a photo');
   }
   function autosize() { const i = $('#inp'); i.style.height = 'auto'; i.style.height = Math.min(120, i.scrollHeight) + 'px'; }
@@ -517,21 +517,15 @@
     if (window.OLW && OLW.signedIn) { try { const d = await OLW.space().collection('gsrc').doc(it.id).get(); if (d.exists && d.data().src) return d.data().src; } catch (e) { } }
     return it.thumb;
   }
-  /* crop screen, then shrink to the size limit. Resolves '' when cancelled. */
-  async function adjust(src, o) {
-    const img = typeof src === 'string' ? await loadImg(src) : src;
-    const c = await BLCrop(img, { aspect: o.square ? 1 : o.aspect || 0, round: o.round, aspectLock: o.square });
-    return c ? toURL(c, o.px, .9, o.bytes, false) : '';
-  }
   /* opens the picker; resolves with a data URL (already fitted) or '' */
   function pickPhoto(opts) {
     return new Promise(async res => {
       const d = $('#dlgPick'), grid = $('#pickGrid'); let done = false; const fin = v => { if (done) return; done = true; closeDlg(d); res(v); };
       $('#pickTitle').textContent = opts.title || 'Choose a photo'; grid.replaceChildren(h('p', { class: 'hint', text: 'Loading...' })); d.oncancel = () => fin(''); $('#pickClose').onclick = () => fin('');
       const f = $('#filePick'); $('#pickUp').onclick = () => f.click();
-      f.onchange = async () => { const file = f.files[0]; f.value = ''; if (!file) return; try { const img = await fileImg(file); const v = await adjust(img, opts); if (v) fin(v); } catch (e) { toast('Could not use that photo.'); } };
+      f.onchange = async () => { const file = f.files[0]; f.value = ''; if (!file) return; try { const img = await fileImg(file); fin(await fitSrc(img.src, opts)); } catch (e) { toast('Could not use that photo.'); } };
       openDlg(d); const list = await galleryList();
-      grid.replaceChildren(...list.map(it => h('button', { type: 'button', class: 'pk', 'aria-label': it.name || 'Photo', onclick: async () => { toast('One moment...'); try { const v = await adjust(await gallerySrc(it), opts); if (v) fin(v); } catch (e) { toast('Could not use that photo.'); } } }, h('img', { src: it.thumb, alt: '' }))));
+      grid.replaceChildren(...list.map(it => h('button', { type: 'button', class: 'pk', 'aria-label': it.name || 'Photo', onclick: async () => { toast('One moment...'); try { fin(await fitSrc(await gallerySrc(it), opts)); } catch (e) { toast('Could not use that photo.'); } } }, h('img', { src: it.thumb, alt: '' }))));
       if (!list.length) grid.replaceChildren(h('p', { class: 'hint', text: 'Upload a photo from your phone with the button above.' }));
     });
   }
@@ -558,9 +552,9 @@
       if (!mine) { box.replaceChildren(profCard(role, p, false), h('div', { class: 'btnrow' }, h('button', { type: 'button', class: 'btn', onclick: () => closeDlg($('#dlgProf')) }, 'Close'))); return; }
       const keep = $('#dlgProf').scrollTop, T = (label, key, ph, max, type) => h('label', { class: 'fl' }, label, h('input', { type: type || 'text', maxlength: String(max || 60), value: draft[key] || '', placeholder: ph || '', oninput: e => { draft[key] = e.target.value; prev(); } }));
       const pv = h('div', { id: 'pprev' }); const prev = () => pv.replaceChildren(profCard(role, draft, true));
-      const photo = (title, key, opts) => h('div', { class: 'row2' }, h('button', { type: 'button', class: 'btn soft', onclick: async () => { const v = await pickPhoto(Object.assign({ title }, opts)); if (v) { draft[key] = v; draw(); } } }, ico('image'), (key === 'cover' ? 'Cover photo' : 'Profile photo') + ': Gallery or phone'), draft[key] ? h('button', { type: 'button', class: 'btn soft', onclick: async () => { const v = await adjust(draft[key], opts); if (v) { draft[key] = v; draw(); } } }, 'Adjust') : null, draft[key] ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { draft[key] = ''; draw(); } }, 'Remove') : null);
+      const photo = (title, key, opts) => h('div', { class: 'row2' }, h('button', { type: 'button', class: 'btn soft', onclick: async () => { const v = await pickPhoto(Object.assign({ title }, opts)); if (v) { draft[key] = v; draw(); } } }, ico('image'), (key === 'cover' ? 'Cover photo' : 'Profile photo') + ': Gallery or phone'), draft[key] ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { draft[key] = ''; draw(); } }, 'Remove') : null);
       prev();
-      box.replaceChildren(pv, h('h4', { class: 'psec', text: 'Photos' }), photo('Choose your profile photo', 'avatar', { px: 320, bytes: 90000, square: true, round: true }), photo('Choose a cover photo', 'cover', { px: 1000, bytes: 230000, aspect: 2.5 }),
+      box.replaceChildren(pv, h('h4', { class: 'psec', text: 'Photos' }), photo('Choose your profile photo', 'avatar', { px: 320, bytes: 90000, square: true }), photo('Choose a cover photo', 'cover', { px: 1000, bytes: 230000 }),
         h('h4', { class: 'psec', text: 'About you' }), T('Name', 'name', 'Your name', 30), T('About', 'about', 'A few words about you', 80), T('Favourite quote', 'quote', 'A line you like', 120), T('City', 'city', 'Where you live', 30), T('Birthday', 'birthday', '', 10, 'date'),
         h('h4', { class: 'psec', text: 'Mood' }), h('div', { class: 'chips' }, ...MOODS.map(m => h('button', { type: 'button', class: 'chip' + (draft.mood === m ? ' on' : ''), text: m, onclick: () => { draft.mood = draft.mood === m ? '' : m; draw(); } }))), T('Status', 'status', 'What are you up to?', 40),
         h('h4', { class: 'psec', text: 'Style' }), h('div', { class: 'chips' }, ...[['circle', 'Circle'], ['rounded', 'Rounded'], ['heart', 'Heart'], ['square', 'Square']].map(([k, n]) => h('button', { type: 'button', class: 'chip' + (draft.shape === k ? ' on' : ''), text: n, onclick: () => { draft.shape = k; draw(); } }))),
@@ -615,10 +609,9 @@
         h('p', { class: 'hint', text: 'This background is shared with everyone in this chat.' }),
         h('div', { class: 'bg-upload-row' },
           h('button', { type: 'button', class: 'btn soft', onclick: async () => {
-            const v = await pickPhoto({ title: 'Shared chat background', px: 1280, bytes: 560000, aspect: innerWidth / innerHeight });
+            const v = await pickPhoto({ title: 'Shared chat background', px: 1280, bytes: 560000 });
             if (v) { S.sharedBg = { type: 'photo', img: v, blur: S.sharedBg ? (S.sharedBg.blur||0) : 0, dim: S.sharedBg ? (S.sharedBg.dim||0) : 0 }; applyLook(); cloudPutSharedBg(); drawLook(); }
           }}, ico('image'), 'Upload Shared Photo'),
-          S.sharedBg && S.sharedBg.img ? h('button', { type: 'button', class: 'btn soft', onclick: async () => { const v = await adjust(S.sharedBg.img, { px: 1280, bytes: 560000 }); if (v) { S.sharedBg = Object.assign({}, S.sharedBg, { img: v }); applyLook(); cloudPutSharedBg(); drawLook(); } } }, 'Adjust') : null,
           S.sharedBg && S.sharedBg.img ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { S.sharedBg = null; applyLook(); cloudPutSharedBg(); drawLook(); } }, 'Remove') : null
         ),
         S.sharedBg && S.sharedBg.img ? [
@@ -633,7 +626,7 @@
       if (B.type === 'doodle') kids.push(cl.sec('Pattern', cl.chips(Object.entries(DOODLES), () => B.doodle, k => chg({ bg: { doodle: k } })), cl.color('Pattern colour', () => B.ink, v => chg({ bg: { ink: v } }, 1))));
       if (B.type !== 'photo') kids.push(cl.sec('Colours', cl.color(B.type === 'color' ? 'Colour' : 'Top colour', () => B.c1, v => chg({ bg: { c1: v } }, 1)), B.type === 'color' ? null : cl.color('Bottom colour', () => B.c2, v => chg({ bg: { c2: v } }, 1)), B.type === 'color' ? null : cl.slider('Angle', 0, 360, () => B.angle, v => chg({ bg: { angle: v } }, 1), v => v + '°')));
       else kids.push(cl.sec('My Photo',
-        h('div', { class: 'bg-upload-row' }, h('button', { type: 'button', class: 'btn soft', onclick: async () => { const v = await pickPhoto({ title: 'My chat background', px: 1280, bytes: 560000, aspect: innerWidth / innerHeight }); if (v) chg({ bg: { type: 'photo', img: v } }); } }, ico('image'), 'From Gallery or phone'), B.img ? h('button', { type: 'button', class: 'btn soft', onclick: async () => { const v = await adjust(B.img, { px: 1280, bytes: 560000 }); if (v) chg({ bg: { img: v } }); } }, 'Adjust') : null, B.img ? h('button', { type: 'button', class: 'btn ghost', onclick: () => chg({ bg: { img: '' } }) }, 'Remove') : null),
+        h('div', { class: 'bg-upload-row' }, h('button', { type: 'button', class: 'btn soft', onclick: async () => { const v = await pickPhoto({ title: 'My chat background', px: 1280, bytes: 560000 }); if (v) chg({ bg: { type: 'photo', img: v } }); } }, ico('image'), 'From Gallery or phone'), B.img ? h('button', { type: 'button', class: 'btn ghost', onclick: () => chg({ bg: { img: '' } }) }, 'Remove') : null),
         cl.slider('Blur', 0, 24, () => B.blur, v => chg({ bg: { blur: v } }, 1), v => v + ' px'),
         cl.slider('Darken', 0, 70, () => B.dim, v => chg({ bg: { dim: v } }, 1), v => v + '%')
       ));
@@ -771,13 +764,10 @@
     await openChat(id);
   }
 
-  const canShow = c => isGroup(c) || activeMembers().includes(peerOf(c));
-  function openLast() { if (!wide() || S.chat) return; const last = S.chats.filter(canShow).sort((a, b) => (b.lastT || 0) - (a.lastT || 0))[0]; if (last) openChat(last.id, { quiet: true }); }
-
   /* ---------- the list of chats ---------- */
   function chatAvatar(c, cls) { if (!isGroup(c)) return avatarEl(peerOf(c), cls); const a = h('span', { class: 'av grp ' + cls }, h('b', { text: '👥' })); a.dataset.sh = 'circle'; return a; }
   function chatRows() {
-    const mine = S.chats.filter(canShow).sort((a, b) => (b.lastT || 0) - (a.lastT || 0) || chatTitle(a).localeCompare(chatTitle(b)));
+    const mine = S.chats.filter(c => isGroup(c) || activeMembers().includes(peerOf(c))).sort((a, b) => (b.lastT || 0) - (a.lastT || 0) || chatTitle(a).localeCompare(chatTitle(b)));
     const row = (av, title, sub, fn, extra) => h('button', { type: 'button', class: 'bl-row' + (extra || ''), onclick: fn }, av, h('span', { class: 'bl-tx' }, h('b', { text: title }), h('small', { text: sub })));
     const out = mine.map(c => { const who = c.last ? (c.last.by === S.me ? 'You: ' : isGroup(c) ? nameOf(c.last.by) + ': ' : '') : ''; const r = row(chatAvatar(c, 'cvav'), chatTitle(c), c.last ? who + c.last.text : isGroup(c) ? c.members.length + ' members' : 'Say hi 👋', () => openChat(c.id), S.chat && S.chat.id === c.id ? ' on' : ''); if (unread(c)) r.append(h('i', { class: 'bl-dot', 'aria-label': 'New message' })); return r; });
     const have = new Set(mine.filter(c => c.type === 'dm').map(peerOf)), rest = friends().filter(e => !have.has(e));
@@ -788,7 +778,7 @@
   function renderChats() {
     ['#homeList', '#sideList'].forEach(s => { const box = $(s); if (box) box.replaceChildren(...chatRows()); });
     const adm = !!(window.OLW && OLW.admin); $$('[data-admin]').forEach(b => (b.hidden = !adm));
-    const n = S.chats.filter(c => canShow(c) && unread(c)).length; if (document.hidden && n) document.title = '(' + n + ') Bhai Log';
+    const n = S.chats.filter(unread).length; if (document.hidden && n) document.title = '(' + n + ') Bhai Log';
   }
 
   /* ---------- groups ---------- */
@@ -824,37 +814,12 @@
   }
   function sharedReady() { if (!S.shared || !S.membersLoaded || !S.chatsLoaded) return; const t = S.shared; S.shared = ''; sharePick(t); }
 
-  /* ---------- who sees whom (admin) ---------- */
-  const others = e => Object.keys(S.members).filter(x => x !== e);
-  const sees = (a, b) => !!(S.members[b] && S.members[b].vis && S.members[b].vis.includes(a));
-  /* members saved before this feature have no list: give them "everyone", which is how the app behaved until now */
-  function fillVis() { Object.keys(S.members).forEach(e => { if (!S.members[e].vis) adminSet(e, { vis: others(e) }); }); }
-  /* always both ways: if Ali sees Hamza then Hamza sees Ali */
-  async function setPair(a, b, on) {
-    const edit = (who, other) => { const s = new Set(S.members[who].vis || []); on ? s.add(other) : s.delete(other); return adminSet(who, { vis: [...s] }); };
-    await Promise.all([edit(a, b), edit(b, a)]);
-  }
-  async function setEveryone(on) { for (const e of Object.keys(S.members)) await adminSet(e, { vis: on ? others(e) : (e === S.me ? others(e) : [S.me]) }); }
-  async function addFriend(email, name) {
-    const isNew = !S.members[email];
-    await adminSet(email, isNew ? { name, status: 'active', vis: [S.me] } : { name, status: 'active' });
-    if (isNew) await setPair(email, S.me, true);   // a new friend sees only you until you choose more
-  }
-  function visPanel(e) {
-    const rows = () => others(e).filter(x => S.members[x].status !== 'removed').sort((a, b) => nameOf(a).localeCompare(nameOf(b))).map(x => {
-      const cb = h('input', { type: 'checkbox', value: x }); cb.checked = sees(e, x);
-      cb.onchange = async () => { await setPair(e, x, cb.checked); };
-      return h('label', { class: 'fy-row' }, cb, avatarEl(x, 'mini'), h('span', { text: nameOf(x) + (x === S.me ? ' (aap)' : '') }));
-    });
-    fyPanel(nameOf(e) + ' kis ko dekhe', () => [h('p', { class: 'hint', text: 'Tick wale log ' + nameOf(e) + ' ko nazar aayenge, aur unhein ' + nameOf(e) + ' nazar aayega.' }), ...rows()], { back: adminPanel });
-  }
-
   /* ---------- admin panel ---------- */
   async function adminSet(email, patch) { S.members[email] = Object.assign({ name: '', status: 'active', stopText: '', stopPhoto: '' }, S.members[email], patch); try { await sp('members').doc(email).set(patch, { merge: true }); } catch (e) { cErr(e); } }
   async function appSet(patch) { try { await sp('app').doc('settings').set(patch, { merge: true }); toast('Saved'); } catch (e) { cErr(e); } }
   async function devicePhoto(cb, o) {
     const f = h('input', { type: 'file', accept: 'image/*', style: 'display:none' }); document.body.append(f);
-    f.onchange = async () => { const file = f.files[0]; f.remove(); if (!file) return; try { const img = await fileImg(file); const v = await adjust(img, o); if (v) await cb(v, await loadImg(v)); } catch (e) { toast('Could not use that photo.'); } };
+    f.onchange = async () => { const file = f.files[0]; f.remove(); if (!file) return; try { const img = await fileImg(file); cb(await fitSrc(img.src, o), img); } catch (e) { toast('Could not use that photo.'); } };
     f.click();
   }
   function iconFrom(img, size, k) { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'), m = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height), iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height; x.fillStyle = '#111111'; x.fillRect(0, 0, size, size); const s = size * k; x.drawImage(img, (iw - m) / 2, (ih - m) / 2, m, m, (size - s) / 2, (size - s) / 2, s, s); return c.toDataURL(size > 300 ? 'image/jpeg' : 'image/png', .9); }
@@ -863,7 +828,6 @@
     const pv = h('img', { class: 'bl-pv', alt: '' }); const draw = () => { pv.hidden = !photo; if (photo) pv.src = photo; }; draw();
     fyPanel(title, () => [h('p', { class: 'hint', text: 'Jab app band hogi to us ko sirf yeh photo aur text dikhega.' }), pv,
       h('button', { type: 'button', class: 'btn soft', onclick: () => devicePhoto(v => { photo = v; draw(); }, { px: 1200, bytes: 500000 }) }, 'Photo chunein'),
-      h('button', { type: 'button', class: 'btn soft', onclick: async () => { if (!photo) { toast('Pehle photo chunein'); return; } const v = await adjust(photo, { px: 1200, bytes: 500000 }); if (v) { photo = v; draw(); } } }, 'Photo adjust karein'),
       h('button', { type: 'button', class: 'btn ghost', onclick: () => { photo = ''; draw(); } }, 'Photo hata dein'),
       h('label', { class: 'fl' }, 'Text', text),
       h('button', { type: 'button', class: 'btn', onclick: async () => { await save({ stopPhoto: photo, stopText: text.value.trim() }); back(); } }, 'Save')], { back });
@@ -879,19 +843,16 @@
       return h('div', { class: 'bl-mem', 'data-mail': e }, h('div', { class: 'bl-mem-h' }, avatarEl(e, 'mini'), h('span', {}, h('b', { text: nameOf(e) }), h('small', { text: e })), h('em', { class: 'bl-st ' + st, text: st === 'active' ? 'Chal rahi hai' : st === 'stopped' ? 'Band (stop)' : 'Nikala hua' })),
         h('div', { class: 'bl-mem-b' }, st === 'active' ? btn('Stop', '', () => set('stopped')) : btn(st === 'removed' ? 'Add again' : 'Chalu karein', '', () => set('active')),
           st !== 'removed' ? btn('Remove', 'ghost', async () => { if (await ask('Remove ' + nameOf(e) + '?', 'App us ke phone par band ho jayegi. Aap baad mein dobara add kar sakte hain.', 'Remove')) set('removed'); }) : null,
-          btn('Stop screen', 'ghost', () => stopEditor(nameOf(e), m, p => adminSet(e, p), adminPanel)),
-          st !== 'removed' ? btn('Kis ko dekhe (' + others(e).filter(x => sees(e, x) && S.members[x].status !== 'removed').length + ')', 'soft bl-vis', () => visPanel(e)) : null));
+          btn('Stop screen', 'ghost', () => stopEditor(nameOf(e), m, p => adminSet(e, p), adminPanel))));
     };
     fyPanel('Admin', () => [
       h('h4', { class: 'psec', text: 'Friend add karein' }), h('label', { class: 'fl' }, 'Name', name), h('label', { class: 'fl' }, 'Gmail', mail),
-      h('button', { type: 'button', class: 'btn', id: 'admAdd', onclick: async () => { const e = mail.value.trim().toLowerCase(); if (!/^[^\s@~\/]+@[^\s@~\/]+\.[^\s@~\/]+$/.test(e)) { toast('Sahi Gmail likhein'); return; } await addFriend(e, name.value.trim() || e.split('@')[0]); toast('Added. Ab chunein woh kis ko dekhe.'); adminPanel(); } }, 'Add'),
-      h('h4', { class: 'psec', text: 'Friends (' + list.length + ')' }),
-      list.length > 1 ? h('div', { class: 'vis-all' }, h('button', { type: 'button', class: 'btn sm soft', id: 'visAll', onclick: async () => { await setEveryone(true); toast('Sab ek doosre ko dekh sakte hain'); adminPanel(); } }, 'Sab ko sab dikhao'), h('button', { type: 'button', class: 'btn sm ghost', id: 'visNone', onclick: async () => { if (!(await ask('Sab chhupa dein?', 'Har friend ko sirf aap nazar aayenge.', 'Chhupa dein'))) return; await setEveryone(false); adminPanel(); } }, 'Sab chhupao')) : null,
-      ...list.map(card),
+      h('button', { type: 'button', class: 'btn', id: 'admAdd', onclick: async () => { const e = mail.value.trim().toLowerCase(); if (!/^[^\s@~\/]+@[^\s@~\/]+\.[^\s@~\/]+$/.test(e)) { toast('Sahi Gmail likhein'); return; } await adminSet(e, { name: name.value.trim() || e.split('@')[0], status: 'active' }); toast('Added'); adminPanel(); } }, 'Add'),
+      h('h4', { class: 'psec', text: 'Friends (' + list.length + ')' }), ...list.map(card),
       list.length > 1 ? h('div', { class: 'btnrow' }, h('button', { type: 'button', class: 'btn ghost', id: 'admStopAll', onclick: async () => { if (!(await ask('Sab ke liye band karein?', 'Sirf aap ki app chalegi.', 'Stop all'))) return; for (const e of list) if (S.members[e].status === 'active') await adminSet(e, { status: 'stopped' }); adminPanel(); } }, 'Stop all'), h('button', { type: 'button', class: 'btn ghost', onclick: async () => { for (const e of list) if (S.members[e].status === 'stopped') await adminSet(e, { status: 'active' }); adminPanel(); } }, 'Sab chalu')) : null,
       h('h4', { class: 'psec', text: 'Stop screen (sab ke liye)' }), h('button', { type: 'button', class: 'btn soft', onclick: () => stopEditor('Stop screen', OLW.settings, appSet, adminPanel) }, 'Photo aur text set karein'),
       h('h4', { class: 'psec', text: 'App icon' }), h('img', { class: 'bl-icon', src: OLW.settings.icon192 || 'friendsapp-icon-192.png', alt: 'App icon' }),
-      h('button', { type: 'button', class: 'btn soft', id: 'admIcon', onclick: () => devicePhoto(async (v, img) => { await appSet({ icon192: iconFrom(img, 192, 1), icon512: iconFrom(img, 512, 1), iconMask: iconFrom(img, 512, .82), iconV: String(Date.now()) }); setTimeout(adminPanel, 300); }, { px: 1024, bytes: 600000, square: true }) }, 'Naya icon lagayein'),
+      h('button', { type: 'button', class: 'btn soft', id: 'admIcon', onclick: () => devicePhoto(async (v, img) => { await appSet({ icon192: iconFrom(img, 192, 1), icon512: iconFrom(img, 512, 1), iconMask: iconFrom(img, 512, .82), iconV: String(Date.now()) }); setTimeout(adminPanel, 300); }, { px: 1024, bytes: 600000 }) }, 'Naya icon lagayein'),
       h('button', { type: 'button', class: 'btn ghost', onclick: async () => { await appSet({ icon192: '', icon512: '', iconMask: '', iconV: String(Date.now()) }); setTimeout(adminPanel, 300); } }, 'Bhai Log wala icon wapas'),
       h('p', { class: 'hint', text: 'Jin phones par app pehle se install hai, wahan naya icon kabhi der se badalta hai. Jaldi chahiye to app uninstall karke dobara install karein.' })]);
   }
@@ -912,20 +873,17 @@
       if (doc.exists) { const p = normProfile(doc.data()); if (p.updated > (cur.updated || 0)) { S.prof[e] = p; saveProf(); renderHead(); renderMsgs(true); renderChats(); } else if (mine && cur.updated > p.updated) cloudPutProf(); } else if (mine && cur.updated) cloudPutProf();
     }, () => { })); };
     watchProf(S.me);
-    // a friend only receives the people they are allowed to see; the admin receives everyone
-    const memQ = OLW.admin ? sp('members') : sp('members').where('vis', 'array-contains', S.me);
-    CL.unsub.push(memQ.onSnapshot(snap => {
-      const all = {}; snap.docs.forEach(d => { const x = d.data() || {}; all[d.id] = { name: String(x.name || '').slice(0, 30), status: x.status || 'active', vis: Array.isArray(x.vis) ? x.vis : null, stopText: String(x.stopText || ''), stopPhoto: x.stopPhoto || '' }; });
-      S.members = all; S.membersLoaded = true; Object.keys(all).forEach(watchProf); if (OLW.admin) fillVis(); if (S.chat && !canShow(S.chat)) dropChat(); else if (!S.chat && S.chatsLoaded) openLast(); renderChats(); renderHead(); renderMsgs(true); sharedReady();
+    CL.unsub.push(sp('members').onSnapshot(snap => {
+      const all = {}; snap.docs.forEach(d => { const x = d.data() || {}; all[d.id] = { name: String(x.name || '').slice(0, 30), status: x.status || 'active', stopText: String(x.stopText || ''), stopPhoto: x.stopPhoto || '' }; });
+      S.members = all; S.membersLoaded = true; Object.keys(all).forEach(watchProf); renderChats(); renderHead(); renderMsgs(true); sharedReady();
     }, cErr));
     CL.unsub.push(sp('chats').where('members', 'array-contains', S.me).onSnapshot(snap => {
       const before = Object.fromEntries(S.chats.map(c => [c.id, c.lastT || 0]));
       S.chats = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(c => Array.isArray(c.members));
-      if (!CL.chatsFirst) S.chats.forEach(c => { if (canShow(c) && c.last && c.last.by !== S.me && (c.lastT || 0) > (before[c.id] || 0) && c.last.text !== 'Group created') { const open = S.chat && S.chat.id === c.id && inChat() && !document.hidden; if (!open) { notifyIn({ by: c.last.by, text: c.last.text }); if (!document.hidden) toast(nameOf(c.last.by) + ': ' + c.last.text); } } });
+      if (!CL.chatsFirst) S.chats.forEach(c => { if (c.last && c.last.by !== S.me && (c.lastT || 0) > (before[c.id] || 0) && c.last.text !== 'Group created') { const open = S.chat && S.chat.id === c.id && inChat() && !document.hidden; if (!open) { notifyIn({ by: c.last.by, text: c.last.text }); if (!document.hidden) toast(nameOf(c.last.by) + ': ' + c.last.text); } } });
       CL.chatsFirst = false; S.chatsLoaded = true;
-      S.chats.forEach(c => c.members.forEach(watchProf));
-      if (S.chat) { const c = S.chats.find(x => x.id === S.chat.id); if (!c || !canShow(c)) dropChat(); else { S.chat = c; if (inChat() && c.lastT && !document.hidden) setRead(c.id, c.lastT); applyChatBg(c); renderHead(); } }
-      else if (wide()) openLast();
+      if (S.chat) { const c = S.chats.find(x => x.id === S.chat.id); if (!c) dropChat(); else { S.chat = c; if (inChat() && c.lastT && !document.hidden) setRead(c.id, c.lastT); applyChatBg(c); renderHead(); } }
+      else if (wide() && S.chats.length) { const last = [...S.chats].sort((a, b) => (b.lastT || 0) - (a.lastT || 0))[0]; openChat(last.id, { quiet: true }); }
       renderChats(); sharedReady();
     }, cErr));
     CL.unsub.push(sp('looks').doc(S.me).onSnapshot(doc => {
