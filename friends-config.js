@@ -3,5 +3,5 @@
 window.FRIENDS_SYNC = {
   firebase: { apiKey: '', authDomain: '', projectId: '', appId: '' },
   space: 'friends-zone',
-  admin: ''      // aap ki Gmail
+  admin: 'bilalashraf812921@gmail.com'
 };
